@@ -53,7 +53,10 @@ class EpisodeService
         return Episode::where('filename', $base)->first();
     }
 
-    public function store(StoreEpisodeRequest $request): void
+    /**
+     * @return array<string, mixed> the stored episode data (filename, url, duration, ...)
+     */
+    public function store(StoreEpisodeRequest $request): array
     {
         $audioFile = $request->file('audio_file');
         $filename = time().'_'.$audioFile->getClientOriginalName();
@@ -75,7 +78,7 @@ class EpisodeService
         if (app()->environment('testing')) {
             Episode::create($episodeData);
 
-            return;
+            return $episodeData;
         }
 
         $now = now()->format('Y-m-d H:i:s');
@@ -86,6 +89,8 @@ class EpisodeService
             new AppendEpisode($episodeData),
             new SyncEpisodesToRedis,
         ])->dispatch();
+
+        return $episodeData;
     }
 
     public function update(UpdateEpisodeRequest $request, int $id): bool

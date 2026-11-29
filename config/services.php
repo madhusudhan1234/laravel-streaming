@@ -42,4 +42,8 @@ return [
         'allowed_email' => env('ALLOWED_ADMIN_EMAIL'),
     ],
 
+    'weekly_api' => [
+        'token' => env('WEEKLY_API_TOKEN'),
+    ],
+
 ];
