@@ -8,7 +8,6 @@
 @php
   $streamUrl = url('/api/stream/' . ($episode['filename'] ?? ''));
 @endphp
-<link rel="preload" href="{{ $streamUrl }}" as="fetch" crossorigin="anonymous">
 
 <style>
   * {
@@ -539,37 +538,6 @@
     }, 5000);
   }
 
-  // Enhanced audio loading with timeout and better error handling
-  async function loadAudioIfNeeded() {
-    // Audio is already loaded with metadata, just ensure it's ready
-    if (audio.readyState < 1) {
-      return new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => {
-          audio.removeEventListener('loadedmetadata', onLoadedMetadata);
-          audio.removeEventListener('error', onError);
-          reject(new Error('Audio loading timeout - external server may be slow'));
-        }, 15000); // 15 second timeout for external URLs
-
-        const onLoadedMetadata = () => {
-          clearTimeout(timeout);
-          audio.removeEventListener('loadedmetadata', onLoadedMetadata);
-          audio.removeEventListener('error', onError);
-          resolve();
-        };
-
-        const onError = (e) => {
-          clearTimeout(timeout);
-          audio.removeEventListener('loadedmetadata', onLoadedMetadata);
-          audio.removeEventListener('error', onError);
-          reject(new Error('Failed to load audio from external server'));
-        };
-
-        audio.addEventListener('loadedmetadata', onLoadedMetadata);
-        audio.addEventListener('error', onError);
-      });
-    }
-  }
-
   // Event listeners
   playButton.addEventListener('click', async () => {
     try {
@@ -577,8 +545,6 @@
       if (audio.readyState < 3) {
         setLoadingState(true);
       }
-      await loadAudioIfNeeded();
-      
       if (audio.paused) {
         channel.postMessage({ type: 'PLAY', playerId, episodeId, timestamp: Date.now() });
         await audio.play();
@@ -589,12 +555,14 @@
         channel.postMessage({ type: 'PAUSE', playerId, timestamp: Date.now() });
       }
     } catch (error) {
+      // Pausing while the audio is still loading aborts play(); that is not an error
+      if (error.name === 'AbortError') {
+        return;
+      }
+
       let errorMessage = 'Failed to play audio. Please try again.';
-      
-      // Provide more specific error messages for external URLs
-      if (error.message.includes('timeout')) {
-        errorMessage = 'Audio is taking too long to load. The external server may be slow.';
-      } else if (error.message.includes('external server')) {
+
+      if (audio.error) {
         errorMessage = 'Cannot connect to audio server. Please check your internet connection.';
       } else if (error.name === 'NotAllowedError') {
         errorMessage = 'Audio playback blocked. Please click play to start.';
@@ -625,9 +593,8 @@
   });
 
   // Enhanced waveform interaction with optimized event listeners
-  waveform.addEventListener('mousedown', async (e) => {
+  waveform.addEventListener('mousedown', (e) => {
     e.preventDefault(); // Prevent text selection
-    await loadAudioIfNeeded();
     isDragging = true;
     seekToPosition(e.clientX);
     waveform.focus(); // Ensure keyboard events work
