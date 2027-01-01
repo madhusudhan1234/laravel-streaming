@@ -1,3 +1,4 @@
+import { formatTime } from '@/lib/format';
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { useGlobalAudioManager } from './useGlobalAudioManager';
 
@@ -11,6 +12,13 @@ export interface Episode {
     published_date: string;
     description: string;
     url: string;
+}
+
+/** Episode as the home page receives it, with the title already parsed. */
+export interface HomeEpisode extends Episode {
+    headline: string;
+    topics: string[];
+    duration_seconds: number;
 }
 
 export interface AudioState {
@@ -45,6 +53,8 @@ export function useAudioPlayer(episode?: Episode) {
         buffered: 0,
     });
 
+    const playbackRate = ref(1);
+
     // Computed properties
     const progress = computed(() => {
         if (audioState.duration === 0) return 0;
@@ -63,77 +73,101 @@ export function useAudioPlayer(episode?: Episode) {
             audioElement.value.src = '';
         }
 
-        const source = episodeData.url && episodeData.url.startsWith('http')
-            ? episodeData.url
-            : `/api/stream/${episodeData.filename}`;
+        Object.assign(audioState, {
+            isPlaying: false,
+            currentTime: 0,
+            duration: 0,
+            isLoading: false,
+            error: null,
+            buffered: 0,
+        });
 
-        audioElement.value = new Audio(source);
+        const source =
+            episodeData.url && episodeData.url.startsWith('http')
+                ? episodeData.url
+                : `/api/stream/${episodeData.filename}`;
+
+        const audio = new Audio(source);
 
         // Configure for progressive streaming like SoundCloud
-        audioElement.value.preload = 'none'; // Only load when user clicks play
-        audioElement.value.crossOrigin = 'anonymous';
+        audio.preload = 'none'; // Only load when user clicks play
+        audio.crossOrigin = 'anonymous';
+        audio.volume = audioState.volume / 100;
+        audio.defaultPlaybackRate = playbackRate.value;
+        audio.playbackRate = playbackRate.value;
 
-        setupAudioListeners();
-        audioElement.value.volume = audioState.volume / 100;
+        audioElement.value = audio;
+        setupAudioListeners(audio);
     };
 
     // Setup event listeners
-    const setupAudioListeners = () => {
-        if (!audioElement.value) return;
+    const setupAudioListeners = (audio: HTMLAudioElement) => {
+        // A replaced element still fires events (emptying src raises an error),
+        // which must not overwrite the state of the episode that replaced it.
+        const on = (event: string, handler: () => void) => {
+            audio.addEventListener(event, () => {
+                if (audioElement.value === audio) handler();
+            });
+        };
 
-        audioElement.value.addEventListener('loadstart', () => {
+        on('loadstart', () => {
             audioState.isLoading = true;
             audioState.error = null;
         });
 
-        audioElement.value.addEventListener('loadedmetadata', () => {
-            audioState.duration = audioElement.value?.duration || 0;
+        on('loadedmetadata', () => {
+            audioState.duration = audio.duration || 0;
             audioState.isLoading = false;
         });
 
-        audioElement.value.addEventListener('timeupdate', () => {
-            audioState.currentTime = audioElement.value?.currentTime || 0;
+        on('timeupdate', () => {
+            audioState.currentTime = audio.currentTime || 0;
         });
 
-        audioElement.value.addEventListener('progress', () => {
-            if (audioElement.value && audioElement.value.buffered.length > 0) {
-                const bufferedEnd = audioElement.value.buffered.end(
-                    audioElement.value.buffered.length - 1,
+        on('progress', () => {
+            if (audio.buffered.length > 0) {
+                const bufferedEnd = audio.buffered.end(
+                    audio.buffered.length - 1,
                 );
                 audioState.buffered = (bufferedEnd / audioState.duration) * 100;
             }
         });
 
-        audioElement.value.addEventListener('play', () => {
+        on('play', () => {
             audioState.isPlaying = true;
+            audioState.error = null;
             // Notify global audio manager
             audioManager.notifyPlay(episode?.id);
         });
 
-        audioElement.value.addEventListener('pause', () => {
+        on('pause', () => {
             audioState.isPlaying = false;
             // Notify global audio manager
             audioManager.notifyPause();
         });
 
-        audioElement.value.addEventListener('ended', () => {
+        on('ended', () => {
             audioState.isPlaying = false;
             audioState.currentTime = 0;
             // Notify global audio manager
             audioManager.notifyStop();
         });
 
-        audioElement.value.addEventListener('error', () => {
+        on('error', () => {
             audioState.error = 'Failed to load audio file';
             audioState.isLoading = false;
             audioState.isPlaying = false;
         });
 
-        audioElement.value.addEventListener('waiting', () => {
+        on('waiting', () => {
             audioState.isLoading = true;
         });
 
-        audioElement.value.addEventListener('canplay', () => {
+        on('playing', () => {
+            audioState.isLoading = false;
+        });
+
+        on('canplay', () => {
             audioState.isLoading = false;
         });
     };
@@ -147,6 +181,8 @@ export function useAudioPlayer(episode?: Episode) {
             audioManager.notifyPlay(episode?.id);
             await audioElement.value.play();
         } catch (error) {
+            // Pausing or switching while the audio loads aborts play()
+            if ((error as DOMException).name === 'AbortError') return;
             audioState.error = 'Failed to play audio';
             console.error('Audio play error:', error);
         }
@@ -183,25 +219,18 @@ export function useAudioPlayer(episode?: Episode) {
         }
     };
 
+    const setPlaybackRate = (rate: number) => {
+        playbackRate.value = rate;
+        if (audioElement.value) {
+            audioElement.value.defaultPlaybackRate = rate;
+            audioElement.value.playbackRate = rate;
+        }
+    };
+
     const mute = () => {
         if (audioElement.value) {
             audioElement.value.muted = !audioElement.value.muted;
         }
-    };
-
-    // Utility functions
-    const formatTime = (seconds: number): string => {
-        if (isNaN(seconds) || seconds < 0) return '0:00';
-
-        const hours = Math.floor(seconds / 3600);
-        const minutes = Math.floor((seconds % 3600) / 60);
-        const secs = Math.floor(seconds % 60);
-
-        if (hours > 0) {
-            return `${hours}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-        }
-
-        return `${minutes}:${secs.toString().padStart(2, '0')}`;
     };
 
     // Cleanup
@@ -239,6 +268,8 @@ export function useAudioPlayer(episode?: Episode) {
         seekToPercentage,
         setVolume,
         mute,
+        playbackRate,
+        setPlaybackRate,
         formatTime,
         cleanup,
         audioManager, // Expose audio manager for advanced use cases

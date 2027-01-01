@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreEpisodeRequest;
 use App\Http\Requests\UpdateEpisodeRequest;
 use App\Services\EpisodeService;
+use App\Support\EmbedEpisode;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -17,7 +18,11 @@ class EpisodeController extends Controller
     public function index(): Response
     {
         return Inertia::render('Home', [
-            'episodes' => $this->episodes->getAll(),
+            'episodes' => array_map(fn (array $episode): array => [
+                ...$episode,
+                ...EmbedEpisode::parseTitle($episode['title'] ?? ''),
+                'duration_seconds' => EmbedEpisode::durationSeconds($episode['duration'] ?? null),
+            ], $this->episodes->getAll()),
         ]);
     }
 
