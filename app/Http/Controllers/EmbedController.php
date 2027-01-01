@@ -3,12 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Services\EpisodeService;
+use App\Support\EmbedEpisode;
+use Illuminate\Http\Request;
 
 class EmbedController extends Controller
 {
     public function __construct(private EpisodeService $episodes) {}
 
-    public function show(int $id): mixed
+    public function show(Request $request, int $id): mixed
     {
         $episode = $this->episodes->find($id);
 
@@ -16,7 +18,26 @@ class EmbedController extends Controller
             abort(404, 'Episode not found');
         }
 
-        return view('embed', ['episode' => $episode]);
+        $duration = EmbedEpisode::durationSeconds($episode['duration'] ?? null);
+
+        return view('embed', [
+            'episode' => $episode,
+            ...EmbedEpisode::parseTitle($episode['title'] ?? ''),
+            'duration' => $duration,
+            'durationLabel' => EmbedEpisode::formatTime($duration),
+            'theme' => $request->query('theme') === 'light' ? 'light' : 'dark',
+            'nextId' => $this->nextEpisodeId($id),
+        ]);
+    }
+
+    private function nextEpisodeId(int $id): ?int
+    {
+        $later = array_filter(
+            array_column($this->episodes->getAll(), 'id'),
+            fn ($other) => (int) $other > $id
+        );
+
+        return $later ? (int) min($later) : null;
     }
 
     public function generateEmbedCode(int $id): mixed
