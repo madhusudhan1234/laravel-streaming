@@ -1,499 +1,238 @@
 <template>
     <div
-        class="home-page min-h-screen bg-gradient-to-br from-blue-50 via-white to-purple-50"
+        class="home min-h-screen bg-(--bg) text-(--ink)"
+        :class="{ 'pb-40 md:pb-24': playerEpisode }"
     >
-        <!-- Header -->
-        <header class="border-b border-gray-200 bg-white shadow-sm">
-            <div class="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center space-x-3">
-                        <div
-                            class="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg"
-                        >
-                            <img
-                                src="/images/image.png"
-                                alt="Tech Weekly Podcast Logo"
-                                class="h-10 w-10 rounded-lg object-cover"
-                            />
-                        </div>
-                        <div>
-                            <h1 class="text-xl font-bold text-gray-900">
-                                Tech Weekly Podcast
-                            </h1>
-                            <p class="text-sm text-gray-600">
-                                by Madhu Sudhan Subedi
-                            </p>
-                        </div>
-                    </div>
-
-                    <!-- Stats -->
-                    <div
-                        class="hidden items-center space-x-6 text-sm text-gray-600 sm:flex"
+        <div class="mx-auto max-w-3xl px-4 sm:px-6">
+            <header class="flex items-center gap-3 py-4">
+                <img
+                    src="/images/image.png"
+                    alt=""
+                    width="44"
+                    height="44"
+                    class="size-11 rounded-lg object-cover"
+                />
+                <div class="min-w-0">
+                    <h1
+                        class="text-base leading-tight font-extrabold tracking-wide uppercase"
                     >
-                        <div class="flex items-center space-x-1">
-                            <svg
-                                class="h-4 w-4"
-                                fill="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"
-                                />
-                            </svg>
-                            <span>{{ episodes.length }} Episodes</span>
-                        </div>
-                        <div class="flex items-center space-x-1">
-                            <svg
-                                class="h-4 w-4"
-                                fill="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"
-                                />
-                            </svg>
-                            <span>Tech & Programming</span>
-                        </div>
-                    </div>
+                        <span
+                            class="mr-1.5 inline-block size-2 rounded-full bg-(--accent)"
+                            aria-hidden="true"
+                        />Tech Weekly
+                    </h1>
+                    <p class="text-sm text-(--muted)">by Madhu Sudhan Subedi</p>
                 </div>
-            </div>
-        </header>
+            </header>
 
-        <!-- Main Content -->
-        <main class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 gap-8 lg:grid-cols-3">
-                <!-- Episode List - Takes up 2/3 on large screens -->
-                <div class="lg:col-span-2">
-                    <EpisodeList
-                        :episodes="episodes"
-                        :current-episode="currentEpisode"
-                        :is-playing="audioState.isPlaying"
-                        :progress="progress"
-                        :current-time="audioState.currentTime"
-                        :duration="audioState.duration"
-                        @episode-select="handleEpisodeSelect"
-                        @episode-play="handleEpisodePlay"
-                        @episode-seek="handleEpisodeSeek"
-                    />
-                </div>
-
-                <!-- Audio Player Sidebar - Takes up 1/3 on large screens -->
-                <div class="lg:col-span-1">
-                    <div class="sticky top-8">
-                        <!-- Current Episode Info -->
-                        <div
-                            v-if="currentEpisode"
-                            class="mb-6 rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
-                        >
-                            <h2
-                                class="mb-2 text-lg font-semibold text-gray-900"
-                            >
-                                Now Playing
-                            </h2>
-                            <div class="mb-4 flex items-center space-x-3">
-                                <div
-                                    class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-lg bg-gradient-to-r from-blue-600 to-purple-600"
-                                >
-                                    <svg
-                                        class="h-6 w-6 text-white"
-                                        fill="currentColor"
-                                        viewBox="0 0 24 24"
-                                    >
-                                        <path
-                                            d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"
-                                        />
-                                    </svg>
-                                </div>
-                                <div class="min-w-0 flex-1">
-                                    <h3
-                                        class="truncate font-medium text-gray-900"
-                                    >
-                                        {{ currentEpisode.title }}
-                                    </h3>
-                                    <p class="text-sm text-gray-600">
-                                        {{
-                                            formatDate(
-                                                currentEpisode.published_date,
-                                            )
-                                        }}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <!-- Episode Meta -->
-                            <div
-                                class="flex items-center justify-between border-t border-gray-100 pt-3 text-xs text-gray-500"
-                            >
-                                <span>{{
-                                    formatDuration(currentEpisode.duration)
-                                }}</span>
-                                <span>{{ currentEpisode.file_size }}</span>
-                                <span>{{
-                                    currentEpisode.format?.toUpperCase() ||
-                                    'MP3'
-                                }}</span>
-                            </div>
-
-                            <!-- Get Embed Code Button -->
-                            <div class="mt-4 border-t border-gray-100 pt-4">
-                                <button
-                                    @click="showEmbedCode"
-                                    class="w-full rounded-md border border-orange-200 bg-gradient-to-r from-orange-100 to-orange-50 px-4 py-3 text-sm font-medium text-orange-700 transition-colors hover:from-orange-200 hover:to-orange-100 focus:ring-2 focus:ring-orange-400 focus:ring-offset-2 focus:outline-none"
-                                >
-                                    Get Embed Code
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Welcome Message when no episode selected -->
-                        <div
-                            v-else
-                            class="rounded-lg border border-gray-200 bg-white p-6 text-center shadow-sm"
-                        >
-                            <div
-                                class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-r from-blue-600 to-purple-600"
-                            >
-                                <svg
-                                    class="h-8 w-8 text-white"
-                                    fill="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path
-                                        d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"
-                                    />
-                                </svg>
-                            </div>
-                            <h3
-                                class="mb-2 text-lg font-semibold text-gray-900"
-                            >
-                                Welcome to Tech Weekly
-                            </h3>
-                            <p class="mb-4 text-gray-600">
-                                Select an episode from the list to start
-                                listening to insightful discussions about
-                                technology and programming.
-                            </p>
-                            <button
-                                v-if="episodes.length > 0"
-                                @click="handleEpisodePlay(episodes[0])"
-                                class="inline-flex items-center rounded-md bg-blue-600 px-4 py-2 text-white transition-colors hover:bg-blue-700 focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 focus:outline-none"
-                            >
-                                <svg
-                                    class="mr-2 h-4 w-4"
-                                    fill="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path d="M8 5v14l11-7z" />
-                                </svg>
-                                Play Latest Episode
-                            </button>
-                        </div>
-
-                        <!-- Quick Stats -->
-                        <div
-                            class="mt-6 rounded-lg border border-gray-200 bg-white p-6 shadow-sm"
-                        >
-                            <h3
-                                class="mb-4 text-lg font-semibold text-gray-900"
-                            >
-                                Podcast Stats
-                            </h3>
-                            <div class="space-y-3">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-gray-600"
-                                        >Total Episodes</span
-                                    >
-                                    <span class="font-semibold text-gray-900">{{
-                                        episodes.length
-                                    }}</span>
-                                </div>
-                                <div class="flex items-center justify-between">
-                                    <span class="text-gray-600"
-                                        >Total Duration</span
-                                    >
-                                    <span class="font-semibold text-gray-900">{{
-                                        totalDuration
-                                    }}</span>
-                                </div>
-                                <div class="flex items-center justify-between">
-                                    <span class="text-gray-600"
-                                        >Latest Episode</span
-                                    >
-                                    <span class="font-semibold text-gray-900">{{
-                                        latestEpisodeDate
-                                    }}</span>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </main>
-
-        <!-- Footer -->
-        <footer class="mt-16 border-t border-gray-200 bg-gray-50">
-            <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
-                <div class="text-center">
-                    <p class="mb-2 text-gray-600">
-                        © 2024 Madhu Sudhan Subedi Tech Weekly. All rights
-                        reserved.
-                    </p>
-                    <p class="text-sm text-gray-500">
-                        Sharing insights about technology, programming, and
-                        software development.
-                    </p>
-                </div>
-            </div>
-        </footer>
-
-        <!-- Embed Code Modal -->
-        <div
-            v-if="showEmbedModal"
-            class="bg-opacity-50 fixed inset-0 z-50 flex items-center justify-center bg-black"
-            @click="closeEmbedModal"
-        >
-            <div
-                class="mx-4 w-full max-w-md rounded-lg bg-white p-6"
-                @click.stop
-            >
-                <h3 class="mb-4 text-lg font-semibold">Embed Code</h3>
-                <p class="mb-3 text-sm text-gray-600">
-                    Copy this code to embed the audio player on your website:
+            <main class="pb-12">
+                <p class="max-w-prose text-(--muted)">
+                    Tech Weekly update covering Software Engineering, DevOps,
+                    and Software Architecture topics.
                 </p>
-                <textarea
-                    ref="embedCodeTextarea"
-                    :value="embedCode"
-                    readonly
-                    class="h-24 w-full resize-none rounded-md border border-gray-300 bg-gray-50 p-3 font-mono text-sm"
-                ></textarea>
-                <div class="mt-4 flex justify-end space-x-3">
-                    <button
-                        @click="closeEmbedModal"
-                        class="px-4 py-2 text-gray-600 transition-colors hover:text-gray-800"
-                    >
-                        Cancel
-                    </button>
-                    <button
-                        @click="copyEmbedCode"
-                        class="rounded-md bg-gradient-to-r from-orange-500 to-orange-600 px-4 py-2 text-white shadow-md transition-colors hover:from-orange-600 hover:to-orange-700 hover:shadow-lg"
-                    >
-                        Copy Code
-                    </button>
-                </div>
-            </div>
+
+                <article
+                    v-if="latest"
+                    aria-labelledby="latest-title"
+                    class="mt-5 mb-10 grid grid-cols-[5rem_minmax(0,1fr)] gap-x-4 rounded-2xl border border-(--line) bg-(--surface) p-4 sm:grid-cols-[12rem_minmax(0,1fr)] sm:grid-rows-[auto_1fr] sm:gap-x-6 sm:p-6"
+                >
+                    <img
+                        src="/images/image.png"
+                        alt=""
+                        width="224"
+                        height="224"
+                        class="aspect-square w-full rounded-xl object-cover sm:row-span-2"
+                    />
+                    <div class="min-w-0 self-center sm:self-start">
+                        <p
+                            class="text-xs font-bold tracking-widest text-(--muted) uppercase"
+                        >
+                            Latest episode
+                        </p>
+                        <p
+                            class="mt-1 text-4xl font-extrabold tracking-tight text-(--accent-text) sm:text-5xl"
+                        >
+                            #{{ latest.id }}
+                        </p>
+                    </div>
+                    <div class="col-span-2 min-w-0 sm:col-span-1">
+                        <h2
+                            id="latest-title"
+                            class="mt-3 text-lg leading-snug font-bold sm:mt-1 sm:text-2xl"
+                        >
+                            {{ latest.headline }}
+                        </h2>
+
+                        <ul
+                            v-if="latest.topics.length"
+                            aria-label="Topics"
+                            class="mt-3 flex flex-wrap gap-2"
+                        >
+                            <li
+                                v-for="topic in latest.topics"
+                                :key="topic"
+                                class="rounded-full border border-(--line) bg-(--soft) px-3 py-0.5 text-xs text-(--muted)"
+                            >
+                                {{ topic }}
+                            </li>
+                        </ul>
+
+                        <div class="mt-4 flex flex-wrap items-center gap-3">
+                            <button
+                                type="button"
+                                class="focus-ring inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full bg-(--accent) px-6 font-bold text-[#16181f] transition-transform hover:scale-[1.03] motion-reduce:transform-none motion-reduce:transition-none"
+                                @click="playEpisode(latest)"
+                            >
+                                <PlayIcon
+                                    :playing="isLatestPlaying"
+                                    class="size-5"
+                                />
+                                {{ isLatestPlaying ? 'Pause' : 'Play' }}
+                            </button>
+                            <button
+                                type="button"
+                                class="focus-ring min-h-12 cursor-pointer rounded-full border border-(--line) px-5 text-sm font-bold hover:bg-(--soft)"
+                                @click="embedEpisode = latest"
+                            >
+                                Embed
+                            </button>
+                            <p class="text-sm text-(--muted) tabular-nums">
+                                {{ formatDate(latest.published_date) }}
+                                <template v-if="latest.duration_seconds">
+                                    ·
+                                    {{ formatTime(latest.duration_seconds) }}
+                                </template>
+                            </p>
+                        </div>
+                    </div>
+                </article>
+
+                <EpisodeList
+                    :episodes="episodes"
+                    :current-id="playerEpisode?.id ?? null"
+                    :is-playing="audioState.isPlaying"
+                    @play="playEpisode"
+                    @embed="embedEpisode = $event"
+                />
+            </main>
+
+            <footer
+                class="border-t border-(--line) py-8 text-center text-sm text-(--muted)"
+            >
+                <p v-if="episodes.length">
+                    {{ episodes.length }} episodes · {{ totalDuration }} of
+                    audio
+                </p>
+                <p class="mt-1">
+                    © {{ new Date().getFullYear() }} Madhu Sudhan Subedi Tech
+                    Weekly. All rights reserved.
+                </p>
+            </footer>
         </div>
+
+        <PlayerBar
+            v-if="playerEpisode"
+            :episode="playerEpisode"
+            :is-playing="audioState.isPlaying"
+            :is-loading="audioState.isLoading"
+            :current-time="audioState.currentTime"
+            :duration="audioState.duration || playerEpisode.duration_seconds"
+            :playback-rate="playbackRate"
+            :error="audioState.error"
+            @toggle="togglePlay"
+            @seek="seek"
+            @rate="setPlaybackRate"
+        />
+
+        <EmbedCodeDialog :episode="embedEpisode" @close="embedEpisode = null" />
     </div>
 </template>
 
 <script setup lang="ts">
-// import AudioPlayer from '@/components/AudioPlayer.vue';
 import EpisodeList from '@/components/EpisodeList.vue';
-import { useAudioPlayer, type Episode } from '@/composables/useAudioPlayer';
-import { computed, onMounted, ref } from 'vue';
+import EmbedCodeDialog from '@/components/home/EmbedCodeDialog.vue';
+import PlayerBar from '@/components/home/PlayerBar.vue';
+import PlayIcon from '@/components/home/PlayIcon.vue';
+import { useAudioPlayer, type HomeEpisode } from '@/composables/useAudioPlayer';
+import { formatDate, formatTime } from '@/lib/format';
+import { computed, ref, shallowRef } from 'vue';
 
-interface Props {
-    episodes: Episode[];
-}
+const props = defineProps<{ episodes: HomeEpisode[] }>();
 
-const props = defineProps<Props>();
+const {
+    audioState,
+    initAudio,
+    play,
+    togglePlay,
+    seek,
+    playbackRate,
+    setPlaybackRate,
+} = useAudioPlayer();
 
-// Audio player composable
-const { audioState, progress, initAudio, play, pause, seekToPercentage } =
-    useAudioPlayer();
+const latest = computed(() =>
+    props.episodes.reduce<HomeEpisode | null>(
+        (newest, episode) =>
+            !newest || episode.id > newest.id ? episode : newest,
+        null,
+    ),
+);
 
-// Format duration from decimal minutes to MM:SS format
-const formatDuration = (
-    durationInMinutes: number | string | null | undefined,
-): string => {
-    // Convert string to number if needed
-    const duration =
-        typeof durationInMinutes === 'string'
-            ? parseFloat(durationInMinutes)
-            : durationInMinutes;
+// Set on first play; the player bar appears with it.
+const playerEpisode = shallowRef<HomeEpisode | null>(null);
+const embedEpisode = ref<HomeEpisode | null>(null);
 
-    if (!duration || duration <= 0 || isNaN(duration)) {
-        return '0:00';
-    }
+const isLatestPlaying = computed(
+    () => audioState.isPlaying && playerEpisode.value?.id === latest.value?.id,
+);
 
-    const totalMinutes = Math.floor(duration);
-    const seconds = Math.round((duration - totalMinutes) * 60);
-
-    // Handle case where seconds round to 60
-    if (seconds === 60) {
-        return `${totalMinutes + 1}:00`;
-    }
-
-    return `${totalMinutes}:${seconds.toString().padStart(2, '0')}`;
-};
-
-// Computed properties
 const totalDuration = computed(() => {
-    const totalMinutes = props.episodes.reduce((total, episode) => {
-        // Duration is now stored as decimal minutes
-        if (!episode.duration) return total;
+    const minutes = Math.floor(
+        props.episodes.reduce((sum, e) => sum + e.duration_seconds, 0) / 60,
+    );
+    const hours = Math.floor(minutes / 60);
 
-        const duration =
-            typeof episode.duration === 'string'
-                ? parseFloat(episode.duration)
-                : episode.duration;
-        return total + (duration || 0);
-    }, 0);
-
-    const hours = Math.floor(totalMinutes / 60);
-    const minutes = Math.floor(totalMinutes % 60);
-
-    if (hours > 0) {
-        return `${hours}h ${minutes}m`;
-    }
-    return `${minutes}m`;
+    return hours > 0 ? `${hours}h ${minutes % 60}m` : `${minutes}m`;
 });
 
-const latestEpisodeDate = computed(() => {
-    if (props.episodes.length === 0) return 'N/A';
-
-    const latest = props.episodes.reduce((latest, episode) => {
-        return new Date(episode.published_date) >
-            new Date(latest.published_date)
-            ? episode
-            : latest;
-    });
-
-    return formatDate(latest.published_date);
-});
-
-// Current episode state
-const currentEpisode = ref<Episode | null>(null);
-
-// Embed modal state
-const showEmbedModal = ref(false);
-const embedCode = ref('');
-const embedCodeTextarea = ref<HTMLTextAreaElement>();
-
-// Methods
-const handleEpisodeSelect = (episode: Episode) => {
-    if (currentEpisode.value?.id !== episode.id) {
-        currentEpisode.value = episode;
-        initAudio(episode);
+const playEpisode = (episode: HomeEpisode) => {
+    if (playerEpisode.value?.id === episode.id) {
+        togglePlay();
+        return;
     }
+
+    playerEpisode.value = episode;
+    initAudio(episode);
+    // Called in the click itself, so mobile browsers count it as a user gesture.
+    play();
 };
-
-const showEmbedCode = async () => {
-    if (!currentEpisode.value) return;
-
-    try {
-        const response = await fetch(
-            `/api/embed/${currentEpisode.value.id}/code`,
-        );
-        const data = await response.json();
-        embedCode.value = data.embedCode;
-        showEmbedModal.value = true;
-    } catch (error) {
-        console.error('Failed to generate embed code:', error);
-    }
-};
-
-const closeEmbedModal = () => {
-    showEmbedModal.value = false;
-};
-
-const copyEmbedCode = async () => {
-    if (embedCodeTextarea.value) {
-        try {
-            await navigator.clipboard.writeText(embedCode.value);
-            closeEmbedModal();
-        } catch {
-            // Fallback for older browsers
-            embedCodeTextarea.value.select();
-            document.execCommand('copy');
-            closeEmbedModal();
-        }
-    }
-};
-
-const handleEpisodePlay = (episode: Episode) => {
-    if (currentEpisode.value?.id === episode.id) {
-        if (audioState.isPlaying) {
-            pause();
-        } else {
-            play();
-        }
-    } else {
-        currentEpisode.value = episode;
-        initAudio(episode);
-        // Small delay to ensure audio is initialized before playing
-        setTimeout(() => {
-            play();
-        }, 100);
-    }
-};
-
-const handleEpisodeSeek = (episode: Episode, percentage: number) => {
-    if (currentEpisode.value?.id === episode.id) {
-        seekToPercentage(percentage);
-    }
-};
-
-const formatDate = (dateString: string): string => {
-    const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-    });
-};
-
-// Initialize with latest episode on mount (Episode 31)
-onMounted(() => {
-    if (props.episodes.length > 0) {
-        // Find the latest episode (highest ID or most recent date)
-        const latestEpisode = props.episodes.reduce((latest, episode) => {
-            return episode.id > latest.id ? episode : latest;
-        });
-        // Don't auto-play, just initialize the latest episode
-        currentEpisode.value = latestEpisode;
-        initAudio(latestEpisode);
-    }
-});
 </script>
 
 <style scoped>
-/* Line clamp utility */
-.line-clamp-3 {
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+.home {
+    --bg: #fbfaf7;
+    --surface: #ffffff;
+    --ink: #16181f;
+    --muted: #535869;
+    --line: rgba(22, 24, 31, 0.14);
+    --soft: rgba(22, 24, 31, 0.06);
+    --bar: #bfc2cf;
+    --accent: #ff6b35;
+    --accent-text: #a93c0c;
 }
 
-/* Responsive grid adjustments */
-@media (max-width: 1024px) {
-    .sticky {
-        position: static;
-    }
+:global(.dark .home) {
+    --bg: #14161f;
+    --surface: #1b1e2a;
+    --ink: #f4f1ea;
+    --muted: #a9adbf;
+    --line: rgba(255, 255, 255, 0.12);
+    --soft: rgba(255, 255, 255, 0.07);
+    --bar: #4a4f66;
+    --accent-text: #ff8a5c;
 }
 
-/* High contrast support */
-@media (prefers-contrast: high) {
-    .bg-gradient-to-br {
-        background: white;
-    }
-
-    .bg-gradient-to-r {
-        background: #1e40af;
-    }
-}
-
-/* Reduced motion support */
-@media (prefers-reduced-motion: reduce) {
-    * {
-        transition: none !important;
-        animation: none !important;
-    }
-}
-
-/* Focus management for accessibility */
-.focus-within\:ring-2:focus-within {
-    outline: 2px solid #3b82f6;
+.home :deep(.focus-ring:focus-visible) {
+    outline: 3px solid var(--accent-text);
     outline-offset: 2px;
 }
 </style>
